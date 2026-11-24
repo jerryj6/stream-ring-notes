@@ -115,10 +115,10 @@ export class InstagramBridge {
     return page;
   }
 
-  private async executeGraphQL(operation: string, variables: Record<string, unknown>): Promise<any> {
+  private async executeGraphQL(operation: string, variables: Record<string, unknown>, chunkModule?: string): Promise<any> {
     const page = await this.ensureInstagramPage();
     const mutation = operation.endsWith("Mutation");
-    const result = await page.evaluate(runNotesRelay, { operation, variables, mutation, timeoutMs: 12_000 })
+    const result = await page.evaluate(runNotesRelay, { operation, variables, mutation, timeoutMs: 12_000, chunkModule })
       .catch(() => ({ state: "failed" } as const));
 
     if (this.paused) throw this.paused;
@@ -197,7 +197,12 @@ export class InstagramBridge {
       },
     };
 
-    const data = await this.executeGraphQL("usePolarisCreateInboxTrayItemSubmitMutation", variables);
+    const data = await this.executeGraphQL(
+      "usePolarisCreateInboxTrayItemSubmitMutation",
+      variables,
+      "PolarisInboxTrayComposer.react",
+    );
+
     const createdRaw = data?.xdt_create_inbox_tray_item?.inbox_tray_item;
 
     if (!createdRaw?.inbox_tray_item_id) {
@@ -207,7 +212,11 @@ export class InstagramBridge {
 
   public async deleteRawNote(id: string): Promise<void> {
     if (!id) throw new ServiceError(502, "inbox_unavailable", "Instagram did not provide a valid Note ID.");
-    const data = await this.executeGraphQL("usePolarisDeleteInboxTrayItemSubmitMutation", { inbox_tray_item_id: id });
+    const data = await this.executeGraphQL(
+      "usePolarisDeleteInboxTrayItemSubmitMutation",
+      { inbox_tray_item_id: id },
+      "PolarisInboxTrayItemPopover.react",
+    );
     // Instagram has returned null for this field after a successful deletion.
     if (!data || !Object.hasOwn(data, "xdt_delete_inbox_tray_item")) {
       this.pause("mutation_unconfirmed", "Instagram did not confirm deletion. Check your Note before restarting.");

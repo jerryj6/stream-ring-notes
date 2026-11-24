@@ -52,4 +52,39 @@ describe("private Notes Relay adapter", () => {
     await expect(runNotesRelay(options)).resolves.toEqual({ state: "failed" });
     expect(dispose).toHaveBeenCalledTimes(1);
   });
+
+  it("loads the enclosing Bootloader chunk before requiring a bundled mutation definition", async () => {
+    const data = { xdt_create_inbox_tray_item: { inbox_tray_item: { inbox_tray_item_id: "note2" } } };
+    const definition = { params: { id: "bundled" } };
+    const environment = {};
+    const commit = vi.fn((_env, request) => { request.onCompleted(data); return { dispose: vi.fn() }; });
+    const modules: Record<string, unknown> = {
+      CometRelay: { commitMutation: commit },
+      PolarisRelayEnvironment: { default: environment },
+    };
+    const loadModules = vi.fn((names: string[], callback: (mod: unknown) => void) => {
+      if (names[0] === "PolarisInboxTrayComposer.react") {
+        modules["usePolarisCreateInboxTrayItemSubmitMutation.graphql"] = definition;
+        callback({});
+      }
+    });
+    vi.stubGlobal("window", {
+      setTimeout, clearTimeout,
+      require(name: string) {
+        if (name === "Bootloader") return { loadModules };
+        if (modules[name]) return modules[name];
+        throw new Error("Module requires bootloading");
+      },
+    });
+
+    await expect(runNotesRelay({
+      operation: "usePolarisCreateInboxTrayItemSubmitMutation",
+      variables: { input: {} },
+      mutation: true,
+      timeoutMs: 20,
+      chunkModule: "PolarisInboxTrayComposer.react",
+    })).resolves.toEqual({ state: "ok", data });
+    expect(loadModules).toHaveBeenCalledWith(["PolarisInboxTrayComposer.react"], expect.any(Function), "InstagramNotes");
+    expect(commit).toHaveBeenCalledWith(environment, expect.objectContaining({ mutation: definition }));
+  });
 });

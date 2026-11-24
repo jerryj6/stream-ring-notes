@@ -3,6 +3,7 @@ interface RelayRequest {
   variables: Record<string, unknown>;
   mutation: boolean;
   timeoutMs: number;
+  chunkModule?: string;
 }
 
 type RelayResult =
@@ -10,7 +11,7 @@ type RelayResult =
   | { state: "unavailable" | "failed" | "restricted" };
 
 /** Executed in the signed-in page. Keep the function independent of Node imports. */
-export async function runNotesRelay({ operation, variables, mutation, timeoutMs }: RelayRequest): Promise<RelayResult> {
+export async function runNotesRelay({ operation, variables, mutation, timeoutMs, chunkModule }: RelayRequest): Promise<RelayResult> {
   const req = (window as unknown as { require: (name: string) => any }).require;
   let submitted = false;
   let timeout: number | undefined;
@@ -29,6 +30,25 @@ export async function runNotesRelay({ operation, variables, mutation, timeoutMs 
       });
     };
 
+    const loadDefinition = async (name: string) => {
+      try {
+        const module = req(name);
+        if (module) return module;
+      } catch {
+        // Not loaded yet.
+      }
+      if (chunkModule) {
+        await loadModule(chunkModule);
+        try {
+          const module = req(name);
+          if (module) return module;
+        } catch {
+          // Fall back to requesting the operation directly.
+        }
+      }
+      return loadModule(name);
+    };
+
     const deadline = new Promise<never>((_resolve, reject) => {
       timeout = window.setTimeout(() => reject(new Error("Relay request timed out")), timeoutMs);
     });
@@ -36,7 +56,7 @@ export async function runNotesRelay({ operation, variables, mutation, timeoutMs 
       Promise.all([
         loadModule("CometRelay"),
         loadModule("PolarisRelayEnvironment"),
-        loadModule(operation + ".graphql"),
+        loadDefinition(operation + ".graphql"),
       ]),
       deadline,
     ]);
