@@ -1,7 +1,8 @@
 # Stream Ring Notes
 
-[![CI](https://github.com/jerryj6/stream-ring-notes/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jerryj6/stream-ring-notes/actions/workflows/ci.yml)
-[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/jerryj6/stream-ring-notes?style=flat-square&label=Release)](https://github.com/jerryj6/stream-ring-notes/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/jerryj6/stream-ring-notes/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/jerryj6/stream-ring-notes/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0F7A51?style=flat-square)](LICENSE)
 
 Post an Instagram Note by speaking into your [Sandbar Stream Ring](https://www.sandbar.com/). This self-hosted bridge reads signed Stream webhooks and uses your signed-in Instagram browser session to post or clear your Note.
 
